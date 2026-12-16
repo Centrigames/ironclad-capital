@@ -6,7 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SB_URL = "https://dksflktmmmehmyihvls.supabase.co";
-const SB_KEY = "PASTE_KEY_HERE";
+const SB_KEY = "sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const sb = supabase.createClient(SB_URL, SB_KEY);
 sb.from('invest_users').select('*').then(r=>{
   document.getElementById('out').innerText = "ERROR: " + JSON.stringify(r.error) + " | DATA: " + JSON.stringify(r.data);
