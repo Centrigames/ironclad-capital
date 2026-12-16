@@ -1,71 +1,105 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ironclad Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>body{margin:0;font-family:Arial;background:#070b14;color:#fff}.wrap{max-width:600px;margin:0 auto;padding:16px}.card{background:#111827;border:1px solid #26314d;border-radius:14px;padding:14px;margin-top:12px}input{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#0b1220;color:#fff;margin:5px 0}button{width:100%;padding:11px;border:0;border-radius:10px;background:#f59e0b;font-weight:800;margin-top:6px;cursor:pointer}button.green{background:#16a34a;color:#fff}button.red{background:#dc2626;color:#fff}button.sec{background:#1f2937;color:#fff}.small{font-size:12px;color:#9ca3af}.row{display:flex;gap:8px}.row button{flex:1}.tot{display:flex;gap:10px}.tot>div{flex:1;background:#0b1220;border-radius:12px;padding:12px;text-align:center}.hidden{display:none}</style></head>
-<body><div class="wrap">
+<style>body{margin:0;background:#0a0f1e;color:#fff;font-family:Arial;padding:16px} .card{background:#111827;border-radius:16px;padding:16px;margin-bottom:12px} input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0f172a;color:#fff} button{border:0;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer} .green{color:#22c55e} .yellow{color:#fbbf24} .red{color:#ef4444} .small{font-size:13px;color:#9ca3af}</style>
+</head>
+<body>
+<div style="max-width:700px;margin:0 auto">
+<h1 style="color:#fbbf24">IRONCLAD ADMIN</h1>
 
-<!-- PIN GATE -->
-<div id="pinView"><h2>🛡️ IRONCLAD ADMIN</h2><div class="card"><h3>Enter Admin PIN</h3><input id="pinInput" type="password" inputmode="numeric" placeholder="Enter PIN"><button onclick="checkPin()">UNLOCK ADMIN</button><div id="pinMsg" class="small"></div></div></div>
+<div id="pinCard" class="card">
+<h2>Enter PIN</h2>
+<input id="pinInput" type="password" placeholder="PIN">
+<button onclick="checkPin()" style="width:100%;background:#fbbf24;color:#000">Unlock</button>
+<p id="pinMsg" class="small"></p>
+</div>
 
-<!-- ADMIN -->
-<div id="adminView" class="hidden">
-<h2>🛡️ IRONCLAD ADMIN <button style="width:auto;padding:6px 12px" class="sec" onclick="lockAdmin()">Lock</button></h2>
+<div id="mainCard" style="display:none">
+<div class="card">
+<h2>Totals <button onclick="loadAll()" style="background:#fbbf24;color:#000;float:right">Refresh</button></h2>
+<p>Total Users: <b id="tUsers">0</b> | Total Deposits: <b id="tDeps">$0</b> | Pending: <b id="tPend" class="yellow">0</b> | Total Withdrawals: <b id="tWds">$0</b></p>
+</div>
 
-<div class="card"><h3>📊 TOTALS</h3><div class="tot">
-<div><div class="small">💰 TOTAL INVESTMENT</div><b id="tInvest" style="font-size:20px;color:#4ade80">$0.00</b><div class="small">Approved Deposits</div></div>
-<div><div class="small">📈 TOTAL PROFITS PAID</div><b id="tProfit" style="font-size:20px;color:#f59e0b">$0.00</b><div class="small">From Trades</div></div>
-</div><div class="tot" style="margin-top:10px">
-<div><div class="small">👥 TOTAL USERS</div><b id="tUsers">0</b></div>
-<div><div class="small">🎁 TOTAL BONUS PAID</div><b id="tBonus">$0.00</b></div>
-<div><div class="small">⏳ PENDING</div><b id="tPend">0</b></div>
-</div><button class="sec" onclick="loadAll()">🔄 Refresh Totals</button></div>
+<div class="card">
+<h3>📈 Today's Trade - Set % Profit</h3>
+<p class="small">Example: Enter 5 = Every user gets 5% of their balance as profit today. User with $70 gets $3.50, user with $200 gets $10.</p>
+<input id="tradePct" type="number" placeholder="Profit % today e.g. 5">
+<input id="tradeNote" placeholder="Note e.g. BTC Long Win">
+<button onclick="applyTrade()" style="width:100%;background:#22c55e;color:#fff">Apply Trade To All Users</button>
+<p id="tradeMsg" class="small"></p>
+<h4>Recent Trades</h4>
+<div id="tradeList"></div>
+</div>
 
-<div class="card"><h3>Pending Deposits (ALL)</h3><div id="deps">Loading...</div></div>
-<div class="card"><h3>Pending Withdrawals (ALL)</h3><div id="withs">Loading...</div></div>
-<div class="card"><h3>All Users</h3><div id="users">Loading...</div></div>
-<div class="card"><h3>Post Daily Trade / Profit %</h3><input id="tradePct" type="number" step="0.01" placeholder="e.g 1.54"><button class="green" onclick="postTrade()">Post Trade to All Users</button><div id="tradeMsg" class="small"></div></div>
-</div></div>
+<div class="card"><h3>👥 Users</h3><div id="userList"></div></div>
+<div class="card"><h3>💰 Pending Deposits</h3><div id="depList"></div></div>
+<div class="card"><h3>💸 Pending Withdrawals</h3><div id="wdList"></div></div>
+</div>
+</div>
 
 <script>
 const SB_URL="https://dksflktmnmhehmyihvls.supabase.co";
 const SB_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
-const ADMIN_PIN="1233720";
 const sb=supabase.createClient(SB_URL,SB_KEY);
-
+const PIN="1233720";
 function checkPin(){
- if(document.getElementById('pinInput').value===ADMIN_PIN){
-   sessionStorage.setItem('iron_admin','1');
-   showAdmin();
- } else { document.getElementById('pinMsg').innerText="❌ Wrong PIN"; }
+  if(document.getElementById('pinInput').value===PIN){
+    document.getElementById('pinCard').style.display='none';
+    document.getElementById('mainCard').style.display='block';
+    loadAll();
+  } else document.getElementById('pinMsg').innerText='Wrong PIN';
 }
-function lockAdmin(){sessionStorage.removeItem('iron_admin');location.reload();}
-function showAdmin(){document.getElementById('pinView').classList.add('hidden');document.getElementById('adminView').classList.remove('hidden');loadAll();}
-if(sessionStorage.getItem('iron_admin')==='1') showAdmin();
-
 async function loadAll(){
- let {data:d}=await sb.from('invest_deposits').select('*').order('created_at',{ascending:false});
- let {data:w}=await sb.from('invest_withdrawals').select('*').order('created_at',{ascending:false});
- let {data:u}=await sb.from('invest_users').select('*').order('created_at',{ascending:false});
- let {data:t}=await sb.from('invest_trades').select('*');
- // TOTALS
- const invest=(d||[]).filter(x=>x.status==='approved').reduce((s,x)=>s+parseFloat(x.amount||0),0);
- const profit=(t||[]).reduce((s,x)=>s+parseFloat(x.profit||0),0);
- const bonus=(u||[]).reduce((s,x)=>s+parseFloat(x.bonus_total||0),0);
- const pend=(d||[]).filter(x=>x.status==='pending').length+(w||[]).filter(x=>x.status==='pending').length;
- document.getElementById('tInvest').innerText="$"+invest.toFixed(2);
- document.getElementById('tProfit').innerText="$"+profit.toFixed(2);
- document.getElementById('tUsers').innerText=(u||[]).length;
- document.getElementById('tBonus').innerText="$"+bonus.toFixed(2);
- document.getElementById('tPend').innerText=pend;
- // LISTS - NO FILTER, show all so you never miss one
- document.getElementById('deps').innerHTML=!d||!d.length?"No deposits yet":d.map(x=>`<div style="border-top:1px solid #333;padding:8px 0"><b>${x.user_email}</b><br>$${x.amount} ${x.coin} — <b>${x.status}</b> — Tx: ${x.txid||''}${x.status==='pending'?`<div class="row"><button class="green" onclick="approveDep('${x.id}','${x.user_email}',${x.amount})">✅ Approve</button><button class="red" onclick="rejectDep('${x.id}')">❌ Reject</button></div>`:''}</div>`).join('');
- document.getElementById('withs').innerHTML=!w||!w.length?"No withdrawals yet":w.map(x=>`<div style="border-top:1px solid #333;padding:8px 0"><b>${x.user_email}</b><br>$${x.amount} from ${x.from_balance||'main'} — <b>${x.status}</b> → ${x.address||''}${x.status==='pending'?`<div class="row"><button class="green" onclick="approveWith('${x.id}','${x.user_email}',${x.amount},'${x.from_balance||'main'}')">✅ Paid</button><button class="red" onclick="rejectWith('${x.id}')">❌ Reject</button></div>`:''}</div>`).join('');
- document.getElementById('users').innerHTML=!u||!u.length?"No users":u.map(x=>`<div style="border-top:1px solid #333;padding:6px 0">${x.email}<br>Main: $${parseFloat(x.balance||0).toFixed(2)} | Bonus: $${parseFloat(x.bonus_balance||0).toFixed(2)} | HasDep: ${x.has_deposit?'✅':'❌'}<br><span class="small">${x.withdrawal_address||'no address'}</span></div>`).join('');
+  let {data:users}=await sb.from('invest_users').select('*').order('created_at',{ascending:false});
+  let {data:deps}=await sb.from('invest_deposits').select('*').order('created_at',{ascending:false});
+  let {data:wds}=await sb.from('invest_withdrawals').select('*').order('created_at',{ascending:false});
+  let {data:trs}=await sb.from('invest_trades').select('*').order('created_at',{ascending:false}).limit(5);
+  document.getElementById('tUsers').innerText=(users||[]).length;
+  document.getElementById('tDeps').innerText='$'+(deps||[]).reduce((s,x)=>s+(x.amount||0),0).toFixed(2);
+  document.getElementById('tPend').innerText=(deps||[]).filter(d=>d.status==='pending').length;
+  document.getElementById('tWds').innerText='$'+(wds||[]).reduce((s,x)=>s+(x.amount||0),0).toFixed(2);
+  document.getElementById('tradeList').innerHTML=(trs||[]).map(t=>`<div>📈 +${t.profit_pct}% - ${t.note||''} - ${new Date(t.created_at).toLocaleString()}</div>`).join('')||'No trades yet';
+  document.getElementById('userList').innerHTML=(users||[]).map(u=>`<div style="border-bottom:1px solid #1f2937;padding:8px 0"><b>${u.email}</b><br>Balance: $${(u.main_balance||0).toFixed(2)} | Earned: $${(u.total_earned||0).toFixed(2)} | Last Trade: ${u.last_trade_pct? '+'+u.last_trade_pct+'% = $'+(u.last_trade_profit||0).toFixed(2):'-'}<br><button onclick="adjustBal(${u.id},${u.main_balance||0})" style="background:#fbbf24;color:#000;margin-top:6px">Adjust Balance</button></div>`).join('')||'No users';
+  document.getElementById('depList').innerHTML=(deps||[]).filter(d=>d.status==='pending').map(d=>`<div style="border-bottom:1px solid #1f2937;padding:8px 0"><b>${d.user_email}</b> - $${d.amount} - ${d.method||''} - ${d.reference||''}<br><button onclick="approveDep(${d.id},'${d.user_email}',${d.amount})" style="background:#22c55e;color:#fff">Approve</button> <button onclick="rejectDep(${d.id})" style="background:#ef4444;color:#fff">Reject</button></div>`).join('')||'No pending deposits';
+  document.getElementById('wdList').innerHTML=(wds||[]).filter(w=>w.status==='pending').map(w=>`<div style="border-bottom:1px solid #1f2937;padding:8px 0"><b>${w.user_email}</b> - $${w.amount} - ${w.method||''} - ${w.details||''}<br><button onclick="approveWd(${w.id},'${w.user_email}',${w.amount})" style="background:#22c55e;color:#fff">Approve</button> <button onclick="rejectWd(${w.id})" style="background:#ef4444;color:#fff">Reject</button></div>`).join('')||'No pending withdrawals';
 }
-async function approveDep(id,email,amt){await sb.from('invest_deposits').update({status:'approved'}).eq('id',id);let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();const nb=(parseFloat(u.balance||0)+parseFloat(amt)).toFixed(2);await sb.from('invest_users').update({balance:nb,has_deposit:true}).eq('email',email);alert("Approved +$"+amt);loadAll();}
-async function rejectDep(id){await sb.from('invest_deposits').update({status:'rejected'}).eq('id',id);loadAll();}
-async function approveWith(id,email,amt,from){await sb.from('invest_withdrawals').update({status:'approved'}).eq('id',id);let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();if(from==='bonus'){await sb.from('invest_users').update({bonus_balance:(parseFloat(u.bonus_balance||0)-parseFloat(amt)).toFixed(2)}).eq('email',email);}else{await sb.from('invest_users').update({balance:(parseFloat(u.balance||0)-parseFloat(amt)).toFixed(2)}).eq('email',email);}alert("Withdrawal approved - SEND money now!");loadAll();}
-async function rejectWith(id){await sb.from('invest_withdrawals').update({status:'rejected'}).eq('id',id);loadAll();}
-async function postTrade(){const pct=parseFloat(document.getElementById('tradePct').value);if(!pct)return document.getElementById('tradeMsg').innerText="Enter %";let {data:users}=await sb.from('invest_users').select('*').eq('has_deposit',true);for(let u of users){const profit=(parseFloat(u.balance||0)*pct/100).toFixed(2);await sb.from('invest_users').update({balance:(parseFloat(u.balance||0)+parseFloat(profit)).toFixed(2)}).eq('email',u.email);await sb.from('invest_trades').insert([{user_email:u.email,pct:pct,profit:profit}]);}document.getElementById('tradeMsg').innerText="✅ Posted "+pct+"% to "+users.length+" users";loadAll();}
-</script></body></html>
+async function applyTrade(){
+  const pct=parseFloat(document.getElementById('tradePct').value);
+  if(!pct) return alert('Enter %');
+  const note=document.getElementById('tradeNote').value||'Daily Trade';
+  await sb.from('invest_trades').insert([{profit_pct:pct, note:note}]);
+  let {data:users}=await sb.from('invest_users').select('*');
+  for(let u of users){
+    const profit=(u.main_balance||0)*pct/100;
+    await sb.from('invest_users').update({main_balance:(u.main_balance||0)+profit, total_earned:(u.total_earned||0)+profit, last_trade_pct:pct, last_trade_profit:profit, last_trade_date:new Date().toISOString().split('T')[0]}).eq('id',u.id);
+  }
+  document.getElementById('tradeMsg').innerText='Done! Applied '+pct+'% to '+(users||[]).length+' users';
+  loadAll();
+}
+async function approveDep(id,email,amt){
+  await sb.from('invest_deposits').update({status:'approved'}).eq('id',id);
+  let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();
+  if(u) await sb.from('invest_users').update({main_balance:(u.main_balance||0)+amt, invested_balance:(u.invested_balance||0)+amt}).eq('id',u.id);
+  loadAll();
+}
+async function rejectDep(id){ await sb.from('invest_deposits').update({status:'rejected'}).eq('id',id); loadAll(); }
+async function approveWd(id,email,amt){
+  await sb.from('invest_withdrawals').update({status:'approved'}).eq('id',id);
+  let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();
+  if(u) await sb.from('invest_users').update({main_balance:Math.max(0,(u.main_balance||0)-amt)}).eq('id',u.id);
+  loadAll();
+}
+async function rejectWd(id){ await sb.from('invest_withdrawals').update({status:'rejected'}).eq('id',id); loadAll(); }
+async function adjustBal(id,cur){
+  const v=prompt('New balance for user?',cur);
+  if(v===null) return;
+  await sb.from('invest_users').update({main_balance:parseFloat(v)}).eq('id',id);
+  loadAll();
+}
+</script>
+</body>
+</html>
