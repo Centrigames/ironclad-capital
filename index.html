@@ -1,107 +1,80 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ironclad Capital</title>
+<title>Ironclad Capital - TRC20</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box} body{margin:0;background:#0a0f1e;color:#fff;font-family:Arial,sans-serif;padding:16px}
-.card{background:#111827;border:1px solid #1f2937;border-radius:16px;padding:16px;margin-bottom:12px}
-h1{color:#fbbf24;margin:0} h2{margin:6px 0} input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0f172a;color:#fff}
-button{border:0;border-radius:12px;padding:12px;font-weight:800;cursor:pointer}
-.tabBtn{flex:1;padding:12px;border-radius:12px;font-weight:800;background:#1f2937;color:#fff}
-.tabBtn.active{background:#fbbf24!important;color:#000!important}
-.panel{display:none} .panel.show{display:block}
-.small{font-size:13px;color:#9ca3af} .green{color:#22c55e} .red{color:#ef4444} .yellow{color:#fbbf24}
-.row{display:flex;justify-content:space-between;align-items:center}
-.stat{flex:1;background:#1e293b;padding:10px;border-radius:12px;text-align:center}
-</style>
+<style>body{margin:0;background:#0a0f1e;color:#fff;font-family:Arial;padding:16px} .card{background:#111827;border-radius:16px;padding:16px;max-width:480px;margin:0 auto} input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #374151;background:#0f172a;color:#fff;box-sizing:border-box} button{border:0;border-radius:10px;padding:12px;font-weight:800;cursor:pointer}</style>
 </head>
 <body>
-<div style="max-width:520px;margin:0 auto">
-<h1>IRONCLAD CAPITAL</h1>
-<p class="small">Trade • Earn • Grow</p>
-<div id="authCard" class="card">
-<h2>Login / Sign Up</h2>
-<input id="email" type="email" placeholder="Email">
-<input id="pass" type="password" placeholder="Password (min 6)">
-<div style="display:flex;gap:8px">
-<button onclick="doLogin()" style="flex:1;background:#fbbf24;color:#000">Login</button>
-<button onclick="doSignup()" style="flex:1;background:#22c55e;color:#fff">Sign Up</button>
+<div class="card">
+<h1 style="color:#fbbf24;margin:0">IRONCLAD CAPITAL</h1>
+<p>USDT TRC20 Only • Binance • Crypto Wallet Only</p>
+<div id="auth">
+<p>Enter your TRC20 wallet address to continue.<br><span style="font-size:13px;color:#9ca3af">Use your Binance / Trust Wallet / TronLink USDT TRC20 address (starts with T...)</span></p>
+<input id="manualAddr" placeholder="T... your TRC20 address">
+<button onclick="connectManual()" style="width:100%;background:#fbbf24;color:#000">🔗 Connect With Wallet Address</button>
+<button onclick="connectTron()" style="width:100%;background:#ff0600;color:#fff;margin-top:8px">🔴 Or Connect TronLink Wallet</button>
+<p id="msg" style="font-size:13px;color:#fbbf24"></p>
 </div>
-<p id="authMsg" class="small"></p>
-</div>
-<div id="appCard" class="card" style="display:none">
-<div class="row"><b id="userEmail"></b><button onclick="doLogout()" style="background:#ef4444;color:#fff;padding:8px 12px">Logout</button></div>
-<p class="small">MAIN BALANCE</p>
-<h2 id="mainBal" style="font-size:32px">$0.00</h2>
-<div style="display:flex;gap:8px;margin-top:10px">
-<div class="stat"><div class="small">TOTAL DEPOSITED</div><b id="totalDeposited" style="font-size:18px">$0.00</b></div>
-<div class="stat"><div class="small">TOTAL EARNED</div><b id="totalEarned" class="green" style="font-size:18px">$0.00</b></div>
-<div class="stat"><div class="small">INVESTED</div><b id="investedBal" style="font-size:18px">$0.00</b></div>
-</div>
-<div style="background:#1e293b;padding:12px;border-radius:12px;margin-top:12px;text-align:center">
-<div class="small">DAILY BONUS</div><b style="color:#fbbf24">+$1.00 Every Day</b>
-<button onclick="claimBonus()" id="bonusBtn" style="width:100%;background:#fbbf24;color:#000;margin-top:8px">🎁 Claim Daily Bonus</button>
-<p id="bonusMsg" class="small"></p>
-</div>
-<div id="tradeBanner" style="background:#fef3c7;color:#92400e;padding:12px;border-radius:12px;margin-top:12px;font-weight:700;text-align:center">📈 Today's Trade: Loading...</div>
-<div style="display:flex;gap:8px;margin-top:14px">
-<button id="tabDeposit" class="tabBtn active" onclick="showTab('deposit')">💰 Deposit</button>
-<button id="tabWithdraw" class="tabBtn" onclick="showTab('withdraw')">💸 Withdraw</button>
-<button id="tabProfile" class="tabBtn" onclick="showTab('profile')">👤 Profile</button>
-</div>
-<div id="panel-deposit" class="panel show" style="margin-top:12px">
-<h3>💰 Deposit</h3>
-<div style="background:#0f172a;border:1px dashed #fbbf24;padding:12px;border-radius:12px;margin-bottom:10px;text-align:center">
-<div style="font-size:12px;color:#9ca3af">SEND YOUR DEPOSIT TO THIS ADDRESS:</div>
-<b id="depositAddr" style="font-size:15px;word-break:break-all">TAPzsPLdroa2ojCSWLMorTM8bp4fJYV3a6</b><br>
+<div id="app" style="display:none">
+<p>Wallet: <b id="wAddr"></b></p>
+<h2>Main Balance: <span id="bal">$0.00</span></h2>
+<button onclick="disconnect()" style="background:#ef4444;color:#fff">Disconnect</button>
+<h3 style="margin-top:20px">💰 Deposit USDT (TRC20)</h3>
+<div style="background:#0f172a;border:1px dashed #fbbf24;padding:12px;border-radius:12px;text-align:center">
+<div style="font-size:12px;color:#9ca3af">SEND USDT TRC20 TO:</div>
+<b id="depositAddr" style="word-break:break-all">TAPzsPLdroa2ojCSWLMorTM8bp4fJYV3a6</b><br>
 <button onclick="copyAddr()" style="background:#fbbf24;color:#000;padding:8px 14px;margin-top:8px">📋 Copy Address</button>
-<p class="small" style="margin:6px 0 0">After you send, enter amount + ref below and Submit.</p>
+<p style="font-size:12px;color:#ef4444;margin:8px 0 0">⚠️ ONLY USDT TRC20. Check in Binance.</p>
 </div>
-<input id="depAmount" type="number" placeholder="Amount e.g. 20">
-<input id="depMethod" placeholder="Method e.g. USDT">
-<input id="depRef" placeholder="Transaction Ref / Proof">
+<input id="depAmount" type="number" placeholder="Amount you sent e.g. 20">
+<input id="depTx" placeholder="Transaction Hash (TxID) from Binance / TronScan">
 <button onclick="submitDeposit()" style="width:100%;background:#fbbf24;color:#000">Submit Deposit</button>
-<p id="depMsg" class="small"></p>
-<h4>My Deposits</h4><div id="depList"></div>
-</div>
-<div id="panel-withdraw" class="panel" style="margin-top:12px">
-<h3>💸 Withdraw</h3>
-<input id="wdAmount" type="number" placeholder="Amount">
-<input id="wdMethod" placeholder="Where to send? e.g. USDT Wallet">
-<input id="wdDetails" placeholder="Wallet / Account Details">
+<p id="depMsg" style="font-size:13px"></p>
+<h3>💸 Withdraw USDT (TRC20)</h3>
+<p style="font-size:13px;color:#9ca3af">Will be sent to your connected TRC20 address above.</p>
+<input id="wdAmount" type="number" placeholder="Amount to withdraw">
 <button onclick="submitWithdraw()" style="width:100%;background:#22c55e;color:#fff">Request Withdrawal</button>
-<p id="wdMsg" class="small"></p>
-<h4>My Withdrawals</h4><div id="wdList"></div>
-</div>
-<div id="panel-profile" class="panel" style="margin-top:12px">
-<h3>👤 Profile</h3>
-<p>Email: <b id="profEmail"></b></p>
-<p>Member Since: <b id="profSince"></b></p>
-<p>Total Deposited: <b id="profDeposited"></b></p>
-<p>Last Trade: <b id="profLastTrade">-</b></p>
-<p>Last Profit: <b id="profLastProfit" class="green">$0.00</b></p>
-</div>
+<p id="wdMsg" style="font-size:13px"></p>
+<h3>My History</h3>
+<div id="history" style="font-size:13px"></div>
 </div>
 </div>
 <script>
 const SB_URL="https://dksflktmnmhehmyihvls.supabase.co";
 const SB_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const sb=supabase.createClient(SB_URL,SB_KEY);
-let currentUser=null, currentProfile=null;
-function showTab(name){ document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show')); document.getElementById('panel-'+name).classList.add('show'); document.querySelectorAll('.tabBtn').forEach(b=>b.classList.remove('active')); const map={deposit:'tabDeposit',withdraw:'tabWithdraw',profile:'tabProfile'}; document.getElementById(map[name]).classList.add('active'); }
-function copyAddr(){ const t=document.getElementById('depositAddr').innerText; navigator.clipboard.writeText(t).then(()=>alert('Address copied: '+t)); }
-async function doSignup(){ const email=document.getElementById('email').value.trim(), pass=document.getElementById('pass').value; const {data,error}=await sb.auth.signUp({email,password:pass}); if(error) return document.getElementById('authMsg').innerText=error.message; if(data.user){ await sb.from('invest_users').insert([{email:email, main_balance:0, total_earned:0, invested_balance:0}]); document.getElementById('authMsg').innerText='Account created! Now tap Login.'; } }
-async function doLogin(){ const email=document.getElementById('email').value.trim(), pass=document.getElementById('pass').value; const {data,error}=await sb.auth.signInWithPassword({email,password:pass}); if(error) return document.getElementById('authMsg').innerText=error.message; loadUser(); }
-async function doLogout(){ await sb.auth.signOut(); location.reload(); }
-async function claimBonus(){ if(!currentProfile) return alert('Login first'); const today=new Date().toISOString().split('T')[0]; if(currentProfile.last_bonus_date===today) return document.getElementById('bonusMsg').innerText='Already claimed today. Come back tomorrow.'; await sb.from('invest_users').update({main_balance:(currentProfile.main_balance||0)+1, total_earned:(currentProfile.total_earned||0)+1, last_bonus_date:today}).eq('id',currentProfile.id); document.getElementById('bonusMsg').innerText='Bonus claimed! +$1.00 added.'; loadUser(); }
-async function loadUser(){ const {data:{user}}=await sb.auth.getUser(); if(!user) return; currentUser=user; document.getElementById('authCard').style.display='none'; document.getElementById('appCard').style.display='block'; document.getElementById('userEmail').innerText=user.email; let {data:prof}=await sb.from('invest_users').select('*').eq('email',user.email).single(); if(!prof){ await sb.from('invest_users').insert([{email:user.email, main_balance:0, total_earned:0, invested_balance:0}]); let r=await sb.from('invest_users').select('*').eq('email',user.email).single(); prof=r.data; } currentProfile=prof; document.getElementById('mainBal').innerText='$'+(prof.main_balance||0).toFixed(2); document.getElementById('totalEarned').innerText='$'+(prof.total_earned||0).toFixed(2); document.getElementById('investedBal').innerText='$'+(prof.invested_balance||0).toFixed(2); document.getElementById('profEmail').innerText=prof.email; document.getElementById('profSince').innerText=new Date(prof.created_at).toLocaleDateString(); document.getElementById('profLastTrade').innerText=prof.last_trade_pct? '+'+prof.last_trade_pct+'% on '+(prof.last_trade_date||''): '-'; document.getElementById('profLastProfit').innerText='$'+(prof.last_trade_profit||0).toFixed(2); let {data:allDeps}=await sb.from('invest_deposits').select('amount').eq('user_email',user.email).eq('status','approved'); let totDep=(allDeps||[]).reduce((s,x)=>s+(x.amount||0),0); document.getElementById('totalDeposited').innerText='$'+totDep.toFixed(2); document.getElementById('profDeposited').innerText='$'+totDep.toFixed(2); const today=new Date().toISOString().split('T')[0]; if(prof.last_bonus_date===today){ document.getElementById('bonusBtn').innerText='✅ Bonus Claimed Today'; document.getElementById('bonusBtn').style.background='#22c55e'; document.getElementById('bonusBtn').style.color='#fff'; } else { document.getElementById('bonusBtn').innerText='🎁 Claim Daily Bonus'; document.getElementById('bonusBtn').style.background='#fbbf24'; document.getElementById('bonusBtn').style.color='#000'; } if(prof.last_trade_pct){ document.getElementById('tradeBanner').innerText='📈 Today\'s Trade: +'+prof.last_trade_pct+'% | Your Profit Today: $'+(prof.last_trade_profit||0).toFixed(2); } else { let {data:tr}=await sb.from('invest_trades').select('*').order('created_at',{ascending:false}).limit(1).single(); if(tr) document.getElementById('tradeBanner').innerText='📈 Latest Trade: +'+tr.profit_pct+'% - '+(tr.note||''); else document.getElementById('tradeBanner').innerText='📈 No trade posted yet today.'; } loadLists(); }
-async function loadLists(){ let {data:deps}=await sb.from('invest_deposits').select('*').eq('user_email',currentUser.email).order('created_at',{ascending:false}); document.getElementById('depList').innerHTML=(deps||[]).map(d=>`<div class="card" style="padding:10px"><div class="row"><b>$${d.amount}</b><span class="${d.status==='approved'?'green':d.status==='rejected'?'red':'yellow'}">${d.status}</span></div><div class="small">${d.method||''} • ${new Date(d.created_at).toLocaleString()}</div></div>`).join('')||'No deposits yet'; let {data:wds}=await sb.from('invest_withdrawals').select('*').eq('user_email',currentUser.email).order('created_at',{ascending:false}); document.getElementById('wdList').innerHTML=(wds||[]).map(w=>`<div class="card" style="padding:10px"><div class="row"><b>$${w.amount}</b><span class="${w.status==='approved'?'green':w.status==='rejected'?'red':'yellow'}">${w.status}</span></div><div class="small">${w.method||''} • ${new Date(w.created_at).toLocaleString()}</div></div>`).join('')||'No withdrawals yet'; }
-async function submitDeposit(){ const amt=parseFloat(document.getElementById('depAmount').value); if(!amt) return alert('Enter amount'); const {error}=await sb.from('invest_deposits').insert([{user_email:currentUser.email, amount:amt, method:document.getElementById('depMethod').value, reference:document.getElementById('depRef').value, status:'pending'}]); if(error) return document.getElementById('depMsg').innerText=error.message; document.getElementById('depMsg').innerText='Deposit submitted! Wait for admin approval.'; loadLists(); }
-async function submitWithdraw(){ const amt=parseFloat(document.getElementById('wdAmount').value); if(!amt) return alert('Enter amount'); if(amt>(currentProfile.main_balance||0)) return alert('Not enough balance'); const {error}=await sb.from('invest_withdrawals').insert([{user_email:currentUser.email, amount:amt, method:document.getElementById('wdMethod').value, details:document.getElementById('wdDetails').value, status:'pending'}]); if(error) return document.getElementById('wdMsg').innerText=error.message; document.getElementById('wdMsg').innerText='Withdrawal requested!'; loadLists(); }
-loadUser();
+let myWallet=null;
+async function connectTron(){
+  if(window.tronWeb && window.tronWeb.defaultAddress && window.tronWeb.defaultAddress.base58){ myWallet=window.tronWeb.defaultAddress.base58; localStorage.setItem('ironclad_wallet',myWallet); return loadUser(); }
+  if(window.tronLink){ try{ const res=await window.tronLink.request({method:'tron_requestAccounts'}); if(res.code===200){ myWallet=window.tronWeb.defaultAddress.base58; localStorage.setItem('ironclad_wallet',myWallet); return loadUser(); } }catch(e){} }
+  document.getElementById('msg').innerText='TronLink not found. Paste your address above instead.';
+}
+function connectManual(){
+  const a=document.getElementById('manualAddr').value.trim();
+  if(!a.startsWith('T')||a.length<30) return alert('Enter a valid TRC20 address starting with T');
+  myWallet=a; localStorage.setItem('ironclad_wallet',myWallet); loadUser();
+}
+async function loadUser(){
+  if(!myWallet) myWallet=localStorage.getItem('ironclad_wallet');
+  if(!myWallet) return;
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('wAddr').innerText=myWallet.slice(0,6)+'...'+myWallet.slice(-4);
+  let {data:prof}=await sb.from('invest_users').select('*').eq('wallet_address',myWallet).single();
+  if(!prof){ await sb.from('invest_users').insert([{wallet_address:myWallet, email:myWallet, main_balance:0}]); let r=await sb.from('invest_users').select('*').eq('wallet_address',myWallet).single(); prof=r.data; }
+  document.getElementById('bal').innerText='$'+(prof.main_balance||0).toFixed(2);
+  let {data:deps}=await sb.from('invest_deposits').select('*').eq('user_email',myWallet).order('created_at',{ascending:false});
+  let {data:wds}=await sb.from('invest_withdrawals').select('*').eq('user_email',myWallet).order('created_at',{ascending:false});
+  document.getElementById('history').innerHTML='Deposits:<br>'+(deps||[]).map(d=>`$${d.amount} - ${d.status} - ${(d.reference||'').slice(0,10)}...`).join('<br>')+'<br><br>Withdrawals:<br>'+(wds||[]).map(w=>`$${w.amount} - ${w.status}`).join('<br>')||'No history';
+}
+function copyAddr(){ navigator.clipboard.writeText(document.getElementById('depositAddr').innerText).then(()=>alert('Copied: TAPzsPLdroa2ojCSWLMorTM8bp4fJYV3a6')); }
+function disconnect(){ localStorage.removeItem('ironclad_wallet'); location.reload(); }
+async function submitDeposit(){ const amt=parseFloat(document.getElementById('depAmount').value); const tx=document.getElementById('depTx').value.trim(); if(!amt||!tx) return alert('Enter amount + TxID'); await sb.from('invest_deposits').insert([{user_email:myWallet, amount:amt, method:'USDT TRC20', reference:tx, status:'pending'}]); document.getElementById('depMsg').innerText='Submitted! Admin will check TxID in Binance.'; loadUser(); }
+async function submitWithdraw(){ const amt=parseFloat(document.getElementById('wdAmount').value); if(!amt) return alert('Enter amount'); await sb.from('invest_withdrawals').insert([{user_email:myWallet, amount:amt, method:'USDT TRC20', details:myWallet, status:'pending'}]); document.getElementById('wdMsg').innerText='Withdrawal requested to your TRC20 wallet!'; loadUser(); }
+if(localStorage.getItem('ironclad_wallet')){ myWallet=localStorage.getItem('ironclad_wallet'); loadUser(); }
 </script>
 </body>
 </html>
