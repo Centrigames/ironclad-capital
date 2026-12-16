@@ -10,49 +10,34 @@
 <body>
 <div style="max-width:700px;margin:0 auto">
 <h1 style="color:#fbbf24">IRONCLAD ADMIN</h1>
-
 <div id="pinCard" class="card">
 <h2>Enter PIN</h2>
 <input id="pinInput" type="password" placeholder="PIN">
 <button onclick="checkPin()" style="width:100%;background:#fbbf24;color:#000">Unlock</button>
 <p id="pinMsg" class="small"></p>
 </div>
-
 <div id="mainCard" style="display:none">
-<div class="card">
-<h2>Totals <button onclick="loadAll()" style="background:#fbbf24;color:#000;float:right">Refresh</button></h2>
-<p>Total Users: <b id="tUsers">0</b> | Total Deposits: <b id="tDeps">$0</b> | Pending: <b id="tPend" class="yellow">0</b> | Total Withdrawals: <b id="tWds">$0</b></p>
-</div>
-
+<div class="card"><h2>Totals <button onclick="loadAll()" style="background:#fbbf24;color:#000;float:right">Refresh</button></h2><p>Total Users: <b id="tUsers">0</b> | Total Deposits: <b id="tDeps">$0</b> | Pending: <b id="tPend" class="yellow">0</b> | Total Withdrawals: <b id="tWds">$0</b></p></div>
 <div class="card">
 <h3>📈 Today's Trade - Set % Profit</h3>
-<p class="small">Example: Enter 5 = Every user gets 5% of their balance as profit today. User with $70 gets $3.50, user with $200 gets $10.</p>
+<p class="small">Enter 5 = Every user gets 5% of their balance. $70 gets $3.50, $200 gets $10.</p>
 <input id="tradePct" type="number" placeholder="Profit % today e.g. 5">
 <input id="tradeNote" placeholder="Note e.g. BTC Long Win">
 <button onclick="applyTrade()" style="width:100%;background:#22c55e;color:#fff">Apply Trade To All Users</button>
 <p id="tradeMsg" class="small"></p>
-<h4>Recent Trades</h4>
-<div id="tradeList"></div>
+<h4>Recent Trades</h4><div id="tradeList"></div>
 </div>
-
 <div class="card"><h3>👥 Users</h3><div id="userList"></div></div>
 <div class="card"><h3>💰 Pending Deposits</h3><div id="depList"></div></div>
 <div class="card"><h3>💸 Pending Withdrawals</h3><div id="wdList"></div></div>
 </div>
 </div>
-
 <script>
 const SB_URL="https://dksflktmnmhehmyihvls.supabase.co";
 const SB_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const PIN="1233720";
-function checkPin(){
-  if(document.getElementById('pinInput').value===PIN){
-    document.getElementById('pinCard').style.display='none';
-    document.getElementById('mainCard').style.display='block';
-    loadAll();
-  } else document.getElementById('pinMsg').innerText='Wrong PIN';
-}
+function checkPin(){ if(document.getElementById('pinInput').value===PIN){ document.getElementById('pinCard').style.display='none'; document.getElementById('mainCard').style.display='block'; loadAll(); } else document.getElementById('pinMsg').innerText='Wrong PIN'; }
 async function loadAll(){
   let {data:users}=await sb.from('invest_users').select('*').order('created_at',{ascending:false});
   let {data:deps}=await sb.from('invest_deposits').select('*').order('created_at',{ascending:false});
@@ -73,33 +58,14 @@ async function applyTrade(){
   const note=document.getElementById('tradeNote').value||'Daily Trade';
   await sb.from('invest_trades').insert([{profit_pct:pct, note:note}]);
   let {data:users}=await sb.from('invest_users').select('*');
-  for(let u of users){
-    const profit=(u.main_balance||0)*pct/100;
-    await sb.from('invest_users').update({main_balance:(u.main_balance||0)+profit, total_earned:(u.total_earned||0)+profit, last_trade_pct:pct, last_trade_profit:profit, last_trade_date:new Date().toISOString().split('T')[0]}).eq('id',u.id);
-  }
-  document.getElementById('tradeMsg').innerText='Done! Applied '+pct+'% to '+(users||[]).length+' users';
-  loadAll();
+  for(let u of users){ const profit=(u.main_balance||0)*pct/100; await sb.from('invest_users').update({main_balance:(u.main_balance||0)+profit, total_earned:(u.total_earned||0)+profit, last_trade_pct:pct, last_trade_profit:profit, last_trade_date:new Date().toISOString().split('T')[0]}).eq('id',u.id); }
+  document.getElementById('tradeMsg').innerText='Done! Applied '+pct+'% to '+(users||[]).length+' users'; loadAll();
 }
-async function approveDep(id,email,amt){
-  await sb.from('invest_deposits').update({status:'approved'}).eq('id',id);
-  let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();
-  if(u) await sb.from('invest_users').update({main_balance:(u.main_balance||0)+amt, invested_balance:(u.invested_balance||0)+amt}).eq('id',u.id);
-  loadAll();
-}
+async function approveDep(id,email,amt){ await sb.from('invest_deposits').update({status:'approved'}).eq('id',id); let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single(); if(u) await sb.from('invest_users').update({main_balance:(u.main_balance||0)+amt, invested_balance:(u.invested_balance||0)+amt}).eq('id',u.id); loadAll(); }
 async function rejectDep(id){ await sb.from('invest_deposits').update({status:'rejected'}).eq('id',id); loadAll(); }
-async function approveWd(id,email,amt){
-  await sb.from('invest_withdrawals').update({status:'approved'}).eq('id',id);
-  let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();
-  if(u) await sb.from('invest_users').update({main_balance:Math.max(0,(u.main_balance||0)-amt)}).eq('id',u.id);
-  loadAll();
-}
+async function approveWd(id,email,amt){ await sb.from('invest_withdrawals').update({status:'approved'}).eq('id',id); let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single(); if(u) await sb.from('invest_users').update({main_balance:Math.max(0,(u.main_balance||0)-amt)}).eq('id',u.id); loadAll(); }
 async function rejectWd(id){ await sb.from('invest_withdrawals').update({status:'rejected'}).eq('id',id); loadAll(); }
-async function adjustBal(id,cur){
-  const v=prompt('New balance for user?',cur);
-  if(v===null) return;
-  await sb.from('invest_users').update({main_balance:parseFloat(v)}).eq('id',id);
-  loadAll();
-}
+async function adjustBal(id,cur){ const v=prompt('New balance?',cur); if(v===null) return; await sb.from('invest_users').update({main_balance:parseFloat(v)}).eq('id',id); loadAll(); }
 </script>
 </body>
 </html>
