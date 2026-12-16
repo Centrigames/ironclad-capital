@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironclad Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>body{margin:0;font-family:Arial;background:#070b14;color:#fff}.wrap{max-width:600px;margin:0 auto;padding:16px}.card{background:#111827;border:1px solid #26314d;border-radius:14px;padding:14px;margin-top:12px}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #333;background:#0b1220;color:#fff;margin:5px 0}button{width:100%;padding:11px;border:0;border-radius:10px;background:#f59e0b;font-weight:800;margin-top:6px;cursor:pointer}button.green{background:#16a34a;color:#fff}button.red{background:#dc2626;color:#fff}.small{font-size:12px;color:#9ca3af}.row{display:flex;gap:8px}.row button{flex:1}</style></head>
+<body><div class="wrap"><h2>🛡️ IRONCLAD ADMIN</h2><div class="small">Only you open this link. Do NOT share it.</div>
+
+<div class="card"><h3>Pending Deposits</h3><div id="deps">Loading...</div></div>
+<div class="card"><h3>Pending Withdrawals</h3><div id="withs">Loading...</div></div>
+<div class="card"><h3>All Users</h3><div id="users">Loading...</div></div>
+<div class="card"><h3>Post Daily Trade / Profit %</h3>
+<input id="tradePct" type="number" step="0.01" placeholder="e.g 1.54 for 1.54%">
+<button class="green" onclick="postTrade()">Post Trade to All Users</button><div id="tradeMsg" class="small"></div>
+<div class="small">This adds profit to Main Balance for users with approved deposits.</div></div>
+</div>
+<script>
+const SB_URL="https://dksflktmmmehmyihvls.supabase.co";
+const SB_KEY="sb_publishable_ggsBYSboepe5BzrB4J1fzg_8CT1rH9H";
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+async function loadAll(){
+ let {data:d}=await sb.from('invest_deposits').select('*').eq('status','pending').order('created_at',{ascending:false});
+ document.getElementById('deps').innerHTML=!d||!d.length?"No pending":d.map(x=>`<div style="border-top:1px solid #333;padding:8px 0"><b>${x.user_email}</b><br>$${x.amount} ${x.coin} — Tx: ${x.txid||''}<div class="row"><button class="green" onclick="approveDep('${x.id}','${x.user_email}',${x.amount})">✅ Approve</button><button class="red" onclick="rejectDep('${x.id}')">❌ Reject</button></div></div>`).join('');
+ let {data:w}=await sb.from('invest_withdrawals').select('*').eq('status','pending').order('created_at',{ascending:false});
+ document.getElementById('withs').innerHTML=!w||!w.length?"No pending":w.map(x=>`<div style="border-top:1px solid #333;padding:8px 0"><b>${x.user_email}</b><br>$${x.amount} from ${x.from_balance||'main'} → ${x.address||''}<div class="row"><button class="green" onclick="approveWith('${x.id}','${x.user_email}',${x.amount},'${x.from_balance||'main'}')">✅ Paid / Approve</button><button class="red" onclick="rejectWith('${x.id}','${x.user_email}',${x.amount},'${x.from_balance||'main'}')">❌ Reject + Refund</button></div></div>`).join('');
+ let {data:u}=await sb.from('invest_users').select('*').order('created_at',{ascending:false});
+ document.getElementById('users').innerHTML=!u||!u.length?"No users":u.map(x=>`<div style="border-top:1px solid #333;padding:6px 0">${x.email}<br>Main: $${parseFloat(x.balance||0).toFixed(2)} | Bonus: $${parseFloat(x.bonus_balance||0).toFixed(2)} | BonusTotal: $${parseFloat(x.bonus_total||0).toFixed(2)} | HasDep: ${x.has_deposit?'✅':'❌'}<br><span class="small">Withdraw: ${x.withdrawal_address||'not set'}</span></div>`).join('');
+}
+async function approveDep(id,email,amt){
+ await sb.from('invest_deposits').update({status:'approved'}).eq('id',id);
+ let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();
+ const nb=(parseFloat(u.balance||0)+parseFloat(amt)).toFixed(2);
+ await sb.from('invest_users').update({balance:nb,has_deposit:true}).eq('email',email);
+ alert("Approved +$"+amt+" to "+email); loadAll();
+}
+async function rejectDep(id){await sb.from('invest_deposits').update({status:'rejected'}).eq('id',id);loadAll();}
+async function approveWith(id,email,amt,from){
+ await sb.from('invest_withdrawals').update({status:'approved'}).eq('id',id);
+ let {data:u}=await sb.from('invest_users').select('*').eq('email',email).single();
+ if(from==='bonus'){const nb=(parseFloat(u.bonus_balance||0)-parseFloat(amt)).toFixed(2);await sb.from('invest_users').update({bonus_balance:nb}).eq('email',email);}
+ else {const nb=(parseFloat(u.balance||0)-parseFloat(amt)).toFixed(2);await sb.from('invest_users').update({balance:nb}).eq('email',email);}
+ alert("Withdrawal approved - remember to SEND the money to their address!"); loadAll();
+}
+async function rejectWith(id,email,amt,from){
+ await sb.from('invest_withdrawals').update({status:'rejected'}).eq('id',id);
+ // refund: no deduction was made yet on request, so no refund needed if we only deduct on approve
+ alert("Rejected"); loadAll();
+}
+async function postTrade(){
+ const pct=parseFloat(document.getElementById('tradePct').value);
+ if(!pct) return document.getElementById('tradeMsg').innerText="Enter %";
+ let {data:users}=await sb.from('invest_users').select('*').eq('has_deposit',true);
+ for(let u of users){
+   const profit=(parseFloat(u.balance||0)*pct/100).toFixed(2);
+   const nb=(parseFloat(u.balance||0)+parseFloat(profit)).toFixed(2);
+   await sb.from('invest_users').update({balance:nb}).eq('email',u.email);
+   await sb.from('invest_trades').insert([{user_email:u.email,pct:pct,profit:profit}]);
+ }
+ document.getElementById('tradeMsg').innerText="✅ Posted "+pct+"% to "+(users?users.length:0)+" users"; loadAll();
+}
+loadAll();
+</script></body></html>
