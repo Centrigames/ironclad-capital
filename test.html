@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family:Arial;padding:20px">
+<h2>TEST - Can website read Supabase?</h2>
+<p id="out">Loading...</p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL = "https://dksflktmmmehmyihvls.supabase.co";
+const SB_KEY = "PASTE_KEY_HERE";
+const sb = supabase.createClient(SB_URL, SB_KEY);
+sb.from('invest_users').select('*').then(r=>{
+  document.getElementById('out').innerText = "ERROR: " + JSON.stringify(r.error) + " | DATA: " + JSON.stringify(r.data);
+});
+</script>
+</body>
+</html>
